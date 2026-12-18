@@ -41,11 +41,11 @@ Use Node.js 24 and npm. Run these commands from the repository root, where `pack
 
 ```sh
 npm ci
-node standalone/build.mjs
+npm run build:worker
 npx wrangler dev --config wrangler.jsonc --local --ip 127.0.0.1 --port 8795
 ```
 
-Open [the local game](http://127.0.0.1:8795/) in two browser profiles to play both sides. After changing the UI or styles, rerun `node standalone/build.mjs` and refresh the page.
+Open [the local game](http://127.0.0.1:8795/) in two browser profiles to play both sides. After changing the UI or styles, rerun `npm run build:worker` and refresh the page.
 
 ## Test
 
@@ -63,6 +63,24 @@ The rules suite checks the board, card counts, Jacks, dead cards, and scoring, t
 
 The live game uses a Worker for HTTP requests and one SQLite-backed Durable Object per room. The server validates moves and sends each player a personalized board and hand over WebSockets. If the connection drops, the browser falls back to HTTP while reconnecting.
 
+### Automatic deployment
+
+Cloudflare Workers Builds deploys pushes to `main` from [Sequence-Online-Multiplayer-Game](https://github.com/shubham-hadawle/Sequence-Online-Multiplayer-Game). To check or reconnect the integration, open **Workers & Pages → sequence-shubhams-studio → Settings → Builds** in Cloudflare.
+
+| Setting | Value |
+| --- | --- |
+| Production branch | `main` |
+| Non-production builds | Disabled |
+| Root directory | `/` |
+| Build command | `npm run build:worker` |
+| Deploy command | `npx wrangler deploy --config wrangler.jsonc` |
+
+After a successful build, compare the [live revision](https://sequence-shubhams-studio.shubhams-studio.workers.dev/version.json) with `git rev-parse origin/main` after fetching. A manual build without a CI commit sets the revision to `null`.
+
+Workers Free includes [3,000 build minutes per month](https://developers.cloudflare.com/workers/ci-cd/builds/limits-and-pricing/) across the account. Keep the account on Free to avoid paid overages.
+
+### Manual deployment
+
 1. Check the Worker name in [wrangler.jsonc](wrangler.jsonc). Change it if you want a separate deployment.
 2. Sign in and verify the destination account. For a new account, set up a `workers.dev` subdomain in the Cloudflare dashboard if prompted.
 3. Build the browser assets and deploy the Worker.
@@ -70,7 +88,7 @@ The live game uses a Worker for HTTP requests and one SQLite-backed Durable Obje
 ```sh
 npx wrangler login --scopes account:read user:read workers_scripts:write
 npx wrangler whoami
-node standalone/build.mjs
+npm run build:worker
 npx wrangler deploy --config wrangler.jsonc
 ```
 
