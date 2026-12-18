@@ -2,7 +2,7 @@
 
 Sequence is a real-time multiplayer card and board game where 2–12 players compete individually or in teams to connect five chips in a row.
 
-**[Play Sequence on Cloudflare](https://sequence-shubhams-studio.shubhams-studio.workers.dev)** · *~ made by Shubham's Studio*
+**[Play Sequence on Cloudflare](https://sequence-shubhams-studio.shubhams-studio.workers.dev)** · **[Play on Vercel](https://sequence-online-multiplayer-game.vercel.app)** · *~ made by Shubham's Studio*
 
 ## Play with friends
 
@@ -58,6 +58,16 @@ node --experimental-strip-types tests/http.mjs --ws
 ```
 
 The rules suite checks the board, card counts, Jacks, dead cards, and scoring, then simulates 300 games. The multiplayer suite plays through matches with 2, 3, 6, and 12 clients, checks private hands, and verifies that duplicate moves cannot both succeed.
+
+## Vercel deployment
+
+Pushes to `main` deploy the web client through the Vercel GitHub integration. [vercel.json](vercel.json) selects the Other preset, runs `npm run build:worker`, and publishes `dist/standalone`. The game uses Cloudflare for room state, HTTP actions, and WebSockets on both sites. Keep the Worker deployed. If either production domain changes, update [lib/endpoints.ts](lib/endpoints.ts) and redeploy both sites.
+
+Check the two production origins together after both deployments finish.
+
+```sh
+node --experimental-strip-types tests/live.mjs https://sequence-shubhams-studio.shubhams-studio.workers.dev https://sequence-online-multiplayer-game.vercel.app
+```
 
 ## Deploy to Cloudflare Workers
 

@@ -1,3 +1,4 @@
+import { gameOrigin } from "./endpoints";
 import type { View } from "./game";
 // The socket delivers private per-seat snapshots. HTTP covers blocked or
 // interrupted sockets, including browser wake-up after a long absence.
@@ -16,8 +17,7 @@ export function subscribe(
   function connect() {
     if (stopped) return;
     const ws = (socket = new WebSocket(
-      (location.protocol === "https:" ? "wss://" : "ws://") +
-        location.host +
+      gameOrigin(location.origin).replace(/^http/, "ws") +
         "/api/live?room=" +
         code,
     ));

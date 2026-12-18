@@ -18,6 +18,7 @@ import {
   Layers,
   RotateCcw,
 } from "lucide-react";
+import { gameOrigin } from "../lib/endpoints";
 import { subscribe } from "../lib/watch";
 import { Board, Chip, Face, Emblem } from "./board";
 import {
@@ -109,7 +110,7 @@ export default function Page() {
       if (!muted.current) ping();
     }
     try {
-      const res = await fetch("/api/table", {
+      const res = await fetch(gameOrigin(location.origin) + "/api/table", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({

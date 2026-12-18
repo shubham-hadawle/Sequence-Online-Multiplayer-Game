@@ -1,3 +1,4 @@
+import { vercelOrigin } from "../lib/endpoints";
 import { DurableObject } from "cloudflare:workers";
 import { applyAction, type Input } from "../lib/table";
 import { empty, expose, type Game } from "../lib/game";
@@ -10,7 +11,8 @@ const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 export default {
   async fetch(req: Request, env: Bindings) {
     const url = new URL(req.url);
-    if (req.headers.get("Origin") && req.headers.get("Origin") !== url.origin)
+    const origin = req.headers.get("Origin");
+    if (origin && origin !== url.origin && origin !== vercelOrigin)
       return error("Invalid origin.");
     if (
       url.pathname === "/api/live" &&
@@ -20,31 +22,57 @@ export default {
       if (!/^[A-Z2-9]{6}$/.test(code)) return error("Invalid room.");
       return env.ROOMS.getByName(code).fetch(req);
     }
-    if (
-      url.pathname !== "/api/table" ||
-      req.method !== "POST" ||
-      !req.headers.get("content-type")?.startsWith("application/json")
-    )
-      return error("Invalid request.");
-    const input = (await req.json().catch(() => null)) as Input;
-    if (
-      !input ||
-      typeof input.key !== "string" ||
-      !/^[a-f0-9-]{36}$/.test(input.key)
-    )
-      return error("Invalid session.");
-    if (input.action === "create")
-      input.code = Array.from(
-        crypto.getRandomValues(new Uint8Array(6)),
-        (v) => alphabet[v % 32],
-      ).join("");
-    if (typeof input.code !== "string" || !/^[A-Z2-9]{6}$/.test(input.code))
-      return error("Enter a six-character room code.");
-    return env.ROOMS.getByName(input.code).fetch(
-      new Request(req.url, { method: "POST", body: JSON.stringify(input) }),
-    );
+    if (url.pathname !== "/api/table") return error("Invalid request.");
+    if (origin !== vercelOrigin) return handleTable(req, env);
+
+    const headers = {
+      "Access-Control-Allow-Origin": vercelOrigin,
+      "Vary": "Origin",
+      "Cache-Control": "no-store",
+    };
+    if (req.method === "OPTIONS") {
+      return new Response(null, {
+        status: 204,
+        headers: {
+          ...headers,
+          "Access-Control-Allow-Methods": "POST",
+          "Access-Control-Allow-Headers": "Content-Type",
+          "Access-Control-Max-Age": "7200",
+        },
+      });
+    }
+    const response = await handleTable(req, env);
+    const result = new Response(response.body, response);
+    for (const [name, value] of Object.entries(headers)) result.headers.set(name, value);
+    return result;
   },
 };
+
+async function handleTable(req: Request, env: Bindings) {
+  if (
+    req.method !== "POST" ||
+    !req.headers.get("content-type")?.startsWith("application/json")
+  )
+    return error("Invalid request.");
+  const input = (await req.json().catch(() => null)) as Input;
+  if (
+    !input ||
+    typeof input.key !== "string" ||
+    !/^[a-f0-9-]{36}$/.test(input.key)
+  )
+    return error("Invalid session.");
+  if (input.action === "create")
+    input.code = Array.from(
+      crypto.getRandomValues(new Uint8Array(6)),
+      (v) => alphabet[v % 32],
+    ).join("");
+  if (typeof input.code !== "string" || !/^[A-Z2-9]{6}$/.test(input.code))
+    return error("Enter a six-character room code.");
+  return env.ROOMS.getByName(input.code).fetch(
+    new Request(req.url, { method: "POST", body: JSON.stringify(input) }),
+  );
+}
+
 export class Room extends DurableObject<Bindings> {
   private state(): RecordState | undefined {
     const value = this.ctx.storage.kv.get<RecordState>("room");

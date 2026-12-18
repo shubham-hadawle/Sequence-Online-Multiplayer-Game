@@ -1,6 +1,27 @@
 import { legal } from "../lib/game.ts";
 import assert from "node:assert/strict";
 const url = process.argv[2];
+const origins = [new URL(url).origin, new URL(process.argv[3] || url).origin];
+if (origins[0] !== origins[1]) {
+  const preflight = (origin) => fetch(new URL("/api/table", url), {
+    method: "OPTIONS",
+    headers: {
+      Origin: origin,
+      "Access-Control-Request-Method": "POST",
+      "Access-Control-Request-Headers": "content-type",
+    },
+  });
+  const allowed = await preflight(origins[1]);
+  assert.equal(allowed.status, 204);
+  assert.equal(allowed.headers.get("access-control-allow-origin"), origins[1]);
+  assert.match(allowed.headers.get("access-control-allow-methods"), /POST/);
+  assert.match(allowed.headers.get("access-control-allow-headers"), /content-type/i);
+  const denied = await preflight("https://unrelated.example");
+  assert.equal(denied.headers.get("access-control-allow-origin"), null);
+  const asset = await fetch(new URL("/main.js", origins[1]));
+  assert.equal(asset.status, 200);
+  assert.ok((await asset.text()).includes(origins[0]));
+}
 const keys = [crypto.randomUUID(), crypto.randomUUID()];
 const views = [],
   sockets = [];
@@ -10,7 +31,7 @@ async function call(i, action, data = {}) {
     method: "POST",
     headers: {
       "content-type": "application/json",
-      Origin: new URL(url).origin,
+      Origin: origins[i],
     },
     body: JSON.stringify({
       code,
@@ -22,6 +43,8 @@ async function call(i, action, data = {}) {
     signal: AbortSignal.timeout(10000),
   });
   assert.equal(r.status, 200);
+  if (origins[i] !== origins[0])
+    assert.equal(r.headers.get("access-control-allow-origin"), origins[i]);
   return r.json();
 }
 async function waitFor(rev) {
