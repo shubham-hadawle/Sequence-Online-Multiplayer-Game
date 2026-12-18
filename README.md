@@ -42,7 +42,7 @@ Use Node.js 24 and npm. Run these commands from the repository root, where `pack
 ```sh
 npm ci
 node standalone/build.mjs
-npx wrangler dev --config standalone/wrangler.jsonc --local --ip 127.0.0.1 --port 8795
+npx wrangler dev --config wrangler.jsonc --local --ip 127.0.0.1 --port 8795
 ```
 
 Open [the local game](http://127.0.0.1:8795/) in two browser profiles to play both sides. After changing the UI or styles, rerun `node standalone/build.mjs` and refresh the page.
@@ -63,7 +63,7 @@ The rules suite checks the board, card counts, Jacks, dead cards, and scoring, t
 
 The live game uses a Worker for HTTP requests and one SQLite-backed Durable Object per room. The server validates moves and sends each player a personalized board and hand over WebSockets. If the connection drops, the browser falls back to HTTP while reconnecting.
 
-1. Check the Worker name in [standalone/wrangler.jsonc](standalone/wrangler.jsonc). Change it if you want a separate deployment.
+1. Check the Worker name in [wrangler.jsonc](wrangler.jsonc). Change it if you want a separate deployment.
 2. Sign in and verify the destination account. For a new account, set up a `workers.dev` subdomain in the Cloudflare dashboard if prompted.
 3. Build the browser assets and deploy the Worker.
 
@@ -71,7 +71,7 @@ The live game uses a Worker for HTTP requests and one SQLite-backed Durable Obje
 npx wrangler login --scopes account:read user:read workers_scripts:write
 npx wrangler whoami
 node standalone/build.mjs
-npx wrangler deploy --config standalone/wrangler.jsonc
+npx wrangler deploy --config wrangler.jsonc
 ```
 
 To verify the live game, run the command below. For your own deployment, use the URL Wrangler prints. The test creates a temporary room, plays eight moves over two WebSocket connections, checks both boards, and leaves the room.

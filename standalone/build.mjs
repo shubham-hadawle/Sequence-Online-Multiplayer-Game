@@ -20,3 +20,10 @@ await writeFile(
   dir + "/_headers",
   "/*\n  Cache-Control: no-cache\n  Referrer-Policy: no-referrer\n",
 );
+
+// Expose only the public source revision so a deployment can be verified.
+const revision = process.env.WORKERS_CI_COMMIT_SHA;
+await writeFile(
+  dir + "/version.json",
+  JSON.stringify({ revision: /^[a-f0-9]{40}$/.test(revision ?? "") ? revision : null }),
+);
